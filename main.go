@@ -12,9 +12,9 @@ import (
 type RootKind string
 
 const (
-	TwoRealRoots      RootKind = "two_real_roots"
-	RepeatedRealRoot  RootKind = "repeated_real_root"
-	NoRealRoots       RootKind = "no_real_roots"
+	TwoRealRoots     RootKind = "two_real_roots"
+	RepeatedRealRoot RootKind = "repeated_real_root"
+	NoRealRoots      RootKind = "no_real_roots"
 )
 
 type RootResult struct {
