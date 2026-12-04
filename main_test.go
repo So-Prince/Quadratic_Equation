@@ -45,7 +45,7 @@ func TestQuadraticNoRealRoots(t *testing.T) {
 
 func TestQuadraticRejectsLinearAndInvalidCoefficients(t *testing.T) {
 	tests := []struct {
-		name string
+		name    string
 		a, b, c float64
 	}{
 		{name: "linear equation", a: 0, b: 2, c: 1},
