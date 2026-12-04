@@ -1,42 +1,87 @@
-# Quadratic Equation
+# Quadratic Equation Solver
 
-A Go learning project exploring the calculation of real roots for a quadratic equation.
+A command-line quadratic equation solver written in Go. It solves equations in the standard form:
 
-## Mathematical model
-The program works with the standard form:
+```text
+ax² + bx + c = 0
+```
 
-    ax² + bx + c = 0
+## Features
 
-The discriminant is:
-
-    Δ = b² - 4ac
-
-For a positive discriminant, the equation has two distinct real roots. For zero, it has one repeated real root. A negative discriminant produces no real roots.
-
-## Technologies
-- Go
-- Go standard library (`math`)
+- Calculates the discriminant `Δ = b² - 4ac`.
+- Distinguishes two real roots, one repeated real root, and no real roots.
+- Rejects invalid coefficients and the non-quadratic case where `a = 0`.
+- Uses a numerically stable formula for two distinct roots to reduce cancellation error.
+- Provides a small command-line interface.
+- Includes table-driven tests and GitHub Actions CI.
 
 ## Requirements
-- Go version declared in `go.mod`.
+
+- Go 1.22 or later.
+- No third-party dependencies.
 
 ## Run
-    go run .
 
-The current entry point calls the quadratic function with example coefficients. Review `main.go` to change the example.
+Pass the three coefficients in order:
 
-## Build and quality checks
-    go build ./...
-    go test ./...
-    go vet ./...
+```bash
+go run . 1 -3 2
+```
 
-## Suggested improvements
-- Return an explicit error when a is zero.
-- Represent the no-real-roots case explicitly rather than returning two zero values.
-- Add table-driven tests for positive, zero, and negative discriminants.
-- Add a command-line interface for user-supplied coefficients.
+Output:
+
+```text
+Two real roots: 1 and 2
+```
+
+Other examples:
+
+```bash
+go run . 1 -2 1    # one repeated real root
+go run . 1 0 1     # no real roots
+```
+
+The CLI expects exactly three finite numeric arguments. It exits with an error for invalid input or when `a` is zero.
+
+## Use the solver in Go code
+
+```go
+result, err := Quadratic(1, -3, 2)
+if err != nil {
+    // Handle invalid coefficients.
+}
+
+switch result.Kind {
+case TwoRealRoots:
+    // result.First and result.Second contain the roots.
+case RepeatedRealRoot:
+    // result.First contains the repeated root.
+case NoRealRoots:
+    // There are no real roots.
+}
+```
+
+## Development checks
+
+```bash
+gofmt -w .
+go vet ./...
+go test -race ./...
+go build ./...
+```
+
+## Project structure
+
+```text
+.
+├── main.go
+├── main_test.go
+├── go.mod
+└── README.md
+```
+
+The earlier repository also contained an unfinished report-sheet/web-handler experiment. It has been removed from this focused quadratic-solver project in this branch; it was not connected to the quadratic solver and contained an incompatible function call.
 
 ## Author
-Prince Ofuru Solomon — [GitHub](https://github.com/So-Prince)
 
-*Educational exercise; the current implementation is a basic demonstration rather than a complete numerical library.*
+Prince Ofuru Solomon — [GitHub](https://github.com/So-Prince)

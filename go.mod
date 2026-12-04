@@ -1,3 +1,3 @@
-module Quadratic_Equation
+module github.com/So-Prince/Quadratic_Equation
 
-go 1.22.2
+go 1.22
