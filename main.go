@@ -1,54 +1,115 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"math"
+	"os"
+	"strconv"
 )
 
-func main() {
-	// http.NewServeMux()
-	// http.HandleFunc("GET /", HomeHandler)
-	// http.HandleFunc("POST /", ReportSheetHandler)
+type RootKind string
 
-	// err := http.ListenAndServe(":8080", nil)
-	// if err != nil {
-	// 	os.Exit(1)
-	// }
+const (
+	TwoRealRoots      RootKind = "two_real_roots"
+	RepeatedRealRoot  RootKind = "repeated_real_root"
+	NoRealRoots       RootKind = "no_real_roots"
+)
 
-	// ReportSheet()
-
-	fmt.Println(Quadratic(4, -5, 25))
-
+type RootResult struct {
+	Kind   RootKind
+	First  float64
+	Second float64
 }
 
-func Quadratic(a, b, c float64) (float64, float64) {
-	// discriminant
-	d := math.Sqrt(float64((b*b - 4*a*c)))
+var ErrNotQuadratic = errors.New("coefficient a must not be zero")
 
-	// check
-	if d > 0 {
-		root1, root2 := (-b+d)/(2.0*a), (-b-d)/(2.0*a)
-		return root1, root2
-	} else if d < 0 {
-		return 0.0, 0.0
-	} else {
-		root1, root2 := (-b+d)/(2.0*a), (-b-d)/(2.0*a)
-		return root1, root2
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
 	}
 }
 
-// func Quadratic(a, b, c float64) (float64, float64) {
-// 	discriminant := b*b - 4*a*c
+// Quadratic solves ax² + bx + c = 0 and reports the type of real-root result.
+// It uses a numerically stable form for the two-root case.
+func Quadratic(a, b, c float64) (RootResult, error) {
+	if !isFinite(a) || !isFinite(b) || !isFinite(c) {
+		return RootResult{}, errors.New("coefficients must be finite numbers")
+	}
+	if a == 0 {
+		return RootResult{}, ErrNotQuadratic
+	}
 
-// 	if discriminant < 0 {
-// 		return 0.0, 0.0 // no real roots
-// 	}
+	discriminant := b*b - 4*a*c
+	if !isFinite(discriminant) {
+		return RootResult{}, errors.New("discriminant overflowed; use smaller coefficients")
+	}
+	if discriminant < 0 {
+		return RootResult{Kind: NoRealRoots}, nil
+	}
 
-// 	d := math.Sqrt(discriminant)
+	if discriminant == 0 {
+		root := -b / (2 * a)
+		if !isFinite(root) {
+			return RootResult{}, errors.New("root is outside the supported numeric range")
+		}
+		return RootResult{Kind: RepeatedRealRoot, First: root, Second: root}, nil
+	}
 
-// 	root1 := (-b + d) / (2 * a)
-// 	root2 := (-b - d) / (2 * a)
+	sqrtDiscriminant := math.Sqrt(discriminant)
+	q := -0.5 * (b + math.Copysign(sqrtDiscriminant, b))
 
-// return root1, root2
+	var first, second float64
+	if q == 0 {
+		first = (-b + sqrtDiscriminant) / (2 * a)
+		second = (-b - sqrtDiscriminant) / (2 * a)
+	} else {
+		first = q / a
+		second = c / q
+	}
+	if !isFinite(first) || !isFinite(second) {
+		return RootResult{}, errors.New("root is outside the supported numeric range")
+	}
+	if first > second {
+		first, second = second, first
+	}
+	return RootResult{Kind: TwoRealRoots, First: first, Second: second}, nil
+}
 
-//}
+func isFinite(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+func run(args []string, output io.Writer) error {
+	if len(args) != 3 {
+		return errors.New("usage: go run . <a> <b> <c>")
+	}
+
+	coefficients := make([]float64, 3)
+	for index, argument := range args {
+		value, err := strconv.ParseFloat(argument, 64)
+		if err != nil {
+			return fmt.Errorf("coefficient %q is not a valid number", argument)
+		}
+		coefficients[index] = value
+	}
+
+	result, err := Quadratic(coefficients[0], coefficients[1], coefficients[2])
+	if err != nil {
+		return err
+	}
+
+	switch result.Kind {
+	case TwoRealRoots:
+		_, err = fmt.Fprintf(output, "Two real roots: %.6g and %.6g\n", result.First, result.Second)
+	case RepeatedRealRoot:
+		_, err = fmt.Fprintf(output, "One repeated real root: %.6g\n", result.First)
+	case NoRealRoots:
+		_, err = fmt.Fprintln(output, "No real roots.")
+	default:
+		return errors.New("unexpected root result")
+	}
+	return err
+}
